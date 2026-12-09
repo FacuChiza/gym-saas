@@ -117,8 +117,7 @@ export async function OwnerDashboard({ session }: { session: Session }) {
         <Kpi
           label="Vencidos"
           value={String(expired.length)}
-          hint={`${expiring.length} vencen esta semana`}
-          tone={expired.length ? "down" : "neutral"}
+          hint={`y ${expiring.length} vencen esta semana`}
         />
         <Kpi
           label={`Cobrado en ${monthName}`}

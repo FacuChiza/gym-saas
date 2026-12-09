@@ -37,11 +37,11 @@ export function ColumnChart({
               title={`${d.label}: ${d.display}${isPartial ? " (mes en curso)" : ""}`}
             >
               {showValue ? (
-                <span className="mb-1 text-[11px] font-medium tabular-nums text-muted group-hover:text-fg">
+                <span className="mb-1 whitespace-nowrap text-[11px] font-medium tabular-nums text-muted group-hover:text-fg">
                   {d.display}
                 </span>
               ) : (
-                <span className="mb-1 hidden text-[11px] font-medium tabular-nums group-hover:block">
+                <span className="mb-1 hidden whitespace-nowrap text-[11px] font-medium tabular-nums group-hover:block">
                   {d.display}
                 </span>
               )}
@@ -139,7 +139,7 @@ export function SegmentBar({ segments }: { segments: Segment[] }) {
             />
           ))}
       </div>
-      <ul className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+      <ul className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
         {segments.map((s) => {
           const body = (
             <>
