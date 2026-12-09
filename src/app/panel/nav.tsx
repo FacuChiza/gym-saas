@@ -7,6 +7,12 @@ import type { GymRole } from "@/lib/database.types";
 const LINKS: { href: string; label: string; roles: GymRole[] }[] = [
   { href: "/panel", label: "Inicio", roles: ["owner", "trainer"] },
   { href: "/panel/socios", label: "Socios", roles: ["owner", "trainer"] },
+  { href: "/panel/rutinas", label: "Rutinas", roles: ["owner", "trainer"] },
+  {
+    href: "/panel/ejercicios",
+    label: "Ejercicios",
+    roles: ["owner", "trainer"],
+  },
   { href: "/panel/pagos", label: "Pagos", roles: ["owner"] },
   { href: "/panel/planes", label: "Planes", roles: ["owner"] },
   { href: "/panel/equipo", label: "Equipo", roles: ["owner"] },

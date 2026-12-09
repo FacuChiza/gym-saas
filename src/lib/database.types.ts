@@ -14,6 +14,57 @@ export type Database = {
   }
   public: {
     Tables: {
+      exercises: {
+        Row: {
+          created_at: string
+          equipment: string | null
+          gym_id: string | null
+          id: string
+          images: string[]
+          instructions: string | null
+          level: string | null
+          muscle_group: string
+          name: string
+          slug: string
+          video_url: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          equipment?: string | null
+          gym_id?: string | null
+          id?: string
+          images?: string[]
+          instructions?: string | null
+          level?: string | null
+          muscle_group: string
+          name: string
+          slug: string
+          video_url?: string | null
+        }
+        Update: {
+          created_at?: string
+          equipment?: string | null
+          gym_id?: string | null
+          id?: string
+          images?: string[]
+          instructions?: string | null
+          level?: string | null
+          muscle_group?: string
+          name?: string
+          slug?: string
+          video_url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exercises_gym_id_fkey"
+            columns: ["gym_id"]
+            isOneToOne: false
+            referencedRelation: "gyms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       gym_memberships: {
         Row: {
           created_at: string
@@ -279,6 +330,155 @@ export type Database = {
           phone?: string | null
         }
         Relationships: []
+      }
+      routine_assignments: {
+        Row: {
+          assigned_at: string
+          assigned_by: string | null
+          gym_id: string
+          id: string
+          member_id: string
+          routine_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          assigned_at?: string
+          assigned_by?: string | null
+          gym_id: string
+          id?: string
+          member_id: string
+          routine_id: string
+        }
+        Update: {
+          assigned_at?: string
+          assigned_by?: string | null
+          gym_id?: string
+          id?: string
+          member_id?: string
+          routine_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "routine_assignments_member_id_gym_id_fkey"
+            columns: ["member_id", "gym_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id", "gym_id"]
+          },
+          {
+            foreignKeyName: "routine_assignments_routine_id_gym_id_fkey"
+            columns: ["routine_id", "gym_id"]
+            isOneToOne: false
+            referencedRelation: "routines"
+            referencedColumns: ["id", "gym_id"]
+          },
+        ]
+      }
+      routine_items: {
+        Row: {
+          day: number
+          exercise_id: string | null
+          exercise_name: string
+          gym_id: string
+          id: string
+          load: string | null
+          notes: string | null
+          position: number
+          reps: string | null
+          rest: string | null
+          routine_id: string
+          sets: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          day: number
+          exercise_id?: string | null
+          exercise_name: string
+          gym_id: string
+          id?: string
+          load?: string | null
+          notes?: string | null
+          position?: number
+          reps?: string | null
+          rest?: string | null
+          routine_id: string
+          sets?: string | null
+        }
+        Update: {
+          day?: number
+          exercise_id?: string | null
+          exercise_name?: string
+          gym_id?: string
+          id?: string
+          load?: string | null
+          notes?: string | null
+          position?: number
+          reps?: string | null
+          rest?: string | null
+          routine_id?: string
+          sets?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "routine_items_exercise_id_fkey"
+            columns: ["exercise_id"]
+            isOneToOne: false
+            referencedRelation: "exercises"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "routine_items_routine_id_gym_id_fkey"
+            columns: ["routine_id", "gym_id"]
+            isOneToOne: false
+            referencedRelation: "routines"
+            referencedColumns: ["id", "gym_id"]
+          },
+        ]
+      }
+      routines: {
+        Row: {
+          archived_at: string | null
+          created_at: string
+          created_by: string | null
+          gym_id: string
+          goal: string | null
+          id: string
+          name: string
+          notes: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          archived_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          gym_id: string
+          goal?: string | null
+          id?: string
+          name: string
+          notes?: string | null
+          updated_at?: string
+        }
+        Update: {
+          archived_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          gym_id?: string
+          goal?: string | null
+          id?: string
+          name?: string
+          notes?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "routines_gym_id_fkey"
+            columns: ["gym_id"]
+            isOneToOne: false
+            referencedRelation: "gyms"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {

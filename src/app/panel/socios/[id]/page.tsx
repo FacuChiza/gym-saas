@@ -10,6 +10,7 @@ import { asStatus, METHOD_LABEL, whatsappLink } from "@/lib/members";
 import { siteOrigin } from "@/lib/site";
 import { createClient } from "@/lib/supabase/server";
 import { viewAsMember } from "../../_view-as/actions";
+import { setMemberRoutine } from "../../rutinas/actions";
 import { archiveMember, updateMember } from "../actions";
 import { MemberForm } from "../member-form";
 import { AccessButton } from "./access-button";
@@ -66,6 +67,19 @@ export default async function MemberDetailPage({
   const first = member.full_name.split(" ")[0];
   const total = (payments ?? []).reduce((s, p) => s + p.amount, 0);
   const origin = await siteOrigin();
+  const [{ data: routines }, { data: assignment }] = await Promise.all([
+    supabase
+      .from("routines")
+      .select("id, name")
+      .eq("gym_id", session.gym.id)
+      .is("archived_at", null)
+      .order("name"),
+    supabase
+      .from("routine_assignments")
+      .select("routine_id")
+      .eq("member_id", id)
+      .maybeSingle(),
+  ]);
 
   return (
     <div className="grid gap-5">
@@ -115,6 +129,50 @@ export default async function MemberDetailPage({
           </form>
         ) : null}
       </div>
+
+      <Card>
+        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-semibold">Rutina</h2>
+          {assignment ? (
+            <Link
+              href={`/panel/rutinas/${assignment.routine_id}`}
+              className="text-sm text-muted hover:text-fg hover:underline"
+            >
+              Ver rutina
+            </Link>
+          ) : null}
+        </div>
+        {(routines ?? []).length === 0 ? (
+          <p className="text-sm text-muted">
+            Todavía no hay rutinas.{" "}
+            <Link href="/panel/rutinas/nueva" className="underline">
+              Crear una
+            </Link>
+          </p>
+        ) : (
+          <form
+            action={setMemberRoutine.bind(null, member.id)}
+            className="flex flex-wrap gap-2"
+          >
+            <select
+              name="routineId"
+              defaultValue={assignment?.routine_id ?? ""}
+              aria-label="Rutina asignada"
+              className="h-10 min-w-56 flex-1 rounded-ui border border-border bg-surface px-3 text-sm"
+            >
+              <option value="">Sin rutina</option>
+              {(routines ?? []).map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.name}
+                </option>
+              ))}
+            </select>
+            <Button type="submit" variant="secondary">
+              Guardar
+            </Button>
+          </form>
+        )}
+      </Card>
 
       {isOwner ? (
         <Card>

@@ -5,8 +5,8 @@ App web (PWA) para gimnasios, pensada para venderse a varios gimnasios con la mi
 Cubre los tres roles de un gimnasio:
 
 - **Dueño**: socios, planes y precios, registro de pagos con recibo, métricas de recaudación y morosidad, equipo de entrenadores, ajustes de marca.
-- **Entrenador**: lista de socios y su estado de cuota. Rutinas en construcción.
-- **Socio**: inicio con accesos grandes (rutina, carnet, pagos, ejercicios, cuenta), historial de pagos, recibos y carnet digital con QR.
+- **Entrenador**: socios y su estado de cuota, rutinas por día (en pantalla o desde Excel) asignadas a socios, biblioteca de ejercicios.
+- **Socio**: inicio con accesos grandes (rutina, carnet, pagos, ejercicios, cuenta), su rutina día por día con fotos de cada ejercicio, descarga en Excel o PDF, historial de pagos, recibos y carnet digital con QR.
 
 Los recibos son **internos**: marcan que la cuota se pagó y renuevan el carnet. No son factura de ARCA.
 
@@ -52,7 +52,7 @@ pnpm db:types    # regenera src/lib/database.types.ts (requiere supabase link)
 
 ### Gimnasio de demo
 
-`supabase/seed/demo_titan.sql` crea "Titán Fitness", un gimnasio ficticio con 74 socios, 3 entrenadores, 4 planes y 8 meses de pagos, para ver la app con datos sin usar datos reales. Antes de correrlo, reemplazar `__OWNER_EMAIL__` por el email de una cuenta ya registrada: esa cuenta queda como dueña.
+`supabase/seed/demo_titan.sql` crea "Titán Fitness", un gimnasio ficticio con 74 socios, 3 entrenadores, 4 planes y 8 meses de pagos, para ver la app con datos sin usar datos reales. Antes de correrlo, reemplazar `__OWNER_EMAIL__` por el email de una cuenta ya registrada: esa cuenta queda como dueña. `demo_titan_rutinas.sql` agrega dos rutinas asignadas a 40 socios.
 
 ## Rutas por rol
 
@@ -62,10 +62,14 @@ pnpm db:types    # regenera src/lib/database.types.ts (requiere supabase link)
 | `/panel/socios` | Lista, alta, ficha, importar/exportar Excel | Lista y ficha | |
 | `/panel/pagos` | Pagos por mes, exportar Excel | | Mis pagos y recibos |
 | `/panel/planes` | Planes y precios | | |
+| `/panel/rutinas` | Rutinas: crear, importar Excel, editar, asignar, exportar | Igual | |
+| `/panel/ejercicios` | Biblioteca por grupo muscular | Igual | Igual |
 | `/panel/equipo` | Entrenadores | | |
 | `/panel/ajustes` | Marca del gimnasio | | |
 | `/panel/carnet` | | | Carnet con QR |
-| `/panel/rutina`, `/panel/ejercicios`, `/panel/cuenta` | | | Pantallas del socio |
+| `/panel/rutina` | | | Mi rutina por día |
+| `/panel/rutinas/[id]/excel`, `/imprimir` | Descarga | Descarga | Descarga de la rutina asignada |
+| `/panel/cuenta` | | | Mis datos |
 | `/panel/recibos/[id]` | Recibo imprimible | | Recibo propio |
 
 Rutas públicas:
@@ -92,10 +96,11 @@ Hecho:
 - Planes, pagos en efectivo, transferencia y Mercado Pago (registrados a mano), recibo imprimible, carnet QR de 30 días.
 - Panel del dueño con recaudación por mes, medios de pago, estado de cuotas, socios por plan y recordatorios por WhatsApp (enlace `wa.me` con mensaje armado).
 
+- Biblioteca de 115 ejercicios con fotos del movimiento y explicación en español, por grupo muscular. Imágenes de [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (dominio público), servidas desde `public/ejercicios`.
+- Rutinas por día armadas en pantalla o importadas desde Excel (columnas Día, Ejercicio, Series, Reps, Carga, Descanso, Notas), asignadas a socios y descargables en Excel o PDF.
+
 Próximo:
 
-- Biblioteca de ejercicios con imágenes por grupo muscular.
-- Rutinas armadas en pantalla o subidas desde Excel, asignadas a socios, descargables en Excel y PDF.
 - Estado de cuenta como movimientos (cargos, pagos, descuentos).
 - Pago online del socio con Mercado Pago y, más adelante, débito automático.
 - Notificaciones push, rol recepción y panel de administración de la plataforma.
