@@ -77,6 +77,7 @@ Rutas públicas:
 
 - `/login`, `/registro`, `/recuperar`, `/nueva-clave`: acceso.
 - `/g/[slug]`: login con la marca de cada gimnasio.
+- `/kiosco/[token]`: kiosco de autoingreso para una tablet en la entrada (DNI o llavero RFID). El link está en Ajustes y se puede regenerar.
 - `/carnet/[token]`: verificación del carnet al escanear el QR (verde si está al día, rojo si venció). Si lo abre un dueño o entrenador logueado, puede registrar el ingreso desde ahí.
 
 El dueño puede ver la app como entrenador o como socio desde la barra "Ver como", sin cambiar de cuenta. Si tiene más de un gimnasio, los cambia desde el selector del encabezado.

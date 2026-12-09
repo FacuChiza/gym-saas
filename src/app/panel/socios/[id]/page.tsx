@@ -35,7 +35,7 @@ export default async function MemberDetailPage({
     supabase
       .from("members")
       .select(
-        "id, full_name, dni, phone, email, plan_id, notes, joined_at, user_id, card_token, plans(name)",
+        "id, full_name, dni, phone, email, plan_id, notes, access_code, joined_at, user_id, card_token, plans(name)",
       )
       .eq("id", id)
       .eq("gym_id", session.gym.id)
@@ -281,6 +281,7 @@ export default async function MemberDetailPage({
               email: member.email,
               planId: member.plan_id,
               notes: member.notes,
+              accessCode: member.access_code,
             }}
           />
           <form

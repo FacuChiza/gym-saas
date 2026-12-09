@@ -37,6 +37,15 @@ export const memberSchema = z.object({
     .transform((v) => (v === "" ? null : v))
     .pipe(z.uuid().nullable()),
   notes: optionalText,
+  accessCode: z
+    .string()
+    .trim()
+    .transform((v) => v.replace(/\W/g, "").toUpperCase())
+    .refine(
+      (v) => v === "" || /^[A-Z0-9]{4,32}$/.test(v),
+      "Entre 4 y 32 letras o números",
+    )
+    .transform((v) => (v === "" ? null : v)),
 });
 
 export const paymentSchema = z.object({

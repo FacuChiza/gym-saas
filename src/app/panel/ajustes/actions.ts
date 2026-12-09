@@ -59,3 +59,14 @@ export async function updateBranding(
   revalidatePath("/panel", "layout");
   return { ok: "Cambios guardados" };
 }
+
+/** Genera un link de kiosco nuevo: el anterior deja de funcionar. */
+export async function rotateKioskToken() {
+  const { gym } = await requireRole("owner");
+  const supabase = await createClient();
+  await supabase
+    .from("gyms")
+    .update({ kiosk_token: crypto.randomUUID() })
+    .eq("id", gym.id);
+  revalidatePath("/panel/ajustes");
+}

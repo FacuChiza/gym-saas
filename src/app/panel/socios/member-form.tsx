@@ -14,6 +14,7 @@ type Values = {
   email: string | null;
   planId: string | null;
   notes: string | null;
+  accessCode?: string | null;
 };
 
 export function MemberForm({
@@ -93,6 +94,19 @@ export function MemberForm({
             </option>
           ))}
         </select>
+      </Field>
+      <Field
+        label="Llavero o tarjeta (opcional)"
+        name="accessCode"
+        error={state.fieldErrors?.accessCode}
+        hint="Hacé clic acá y apoyá el llavero en el lector USB."
+      >
+        <Input
+          id="accessCode"
+          name="accessCode"
+          defaultValue={values?.accessCode ?? ""}
+          autoComplete="off"
+        />
       </Field>
       <div className="sm:col-span-2">
         <Field label="Notas" name="notes">

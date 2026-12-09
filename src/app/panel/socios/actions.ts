@@ -17,6 +17,7 @@ function readMember(formData: FormData) {
     email: formData.get("email") ?? "",
     planId: formData.get("planId") ?? "",
     notes: formData.get("notes") ?? "",
+    accessCode: formData.get("accessCode") ?? "",
   });
 }
 
@@ -39,12 +40,15 @@ export async function createMember(
       email: parsed.data.email,
       plan_id: parsed.data.planId,
       notes: parsed.data.notes,
+      access_code: parsed.data.accessCode,
     })
     .select("id")
     .single();
   if (error) {
     if (error.code === "23505")
-      return { fieldErrors: { dni: "Ya hay un socio con ese DNI" } };
+      return error.message.includes("access_code")
+        ? { fieldErrors: { accessCode: "Ese llavero ya es de otro socio" } }
+        : { fieldErrors: { dni: "Ya hay un socio con ese DNI" } };
     return { error: "No pudimos guardar el socio" };
   }
   revalidatePath("/panel/socios");
@@ -70,12 +74,15 @@ export async function updateMember(
       email: parsed.data.email,
       plan_id: parsed.data.planId,
       notes: parsed.data.notes,
+      access_code: parsed.data.accessCode,
     })
     .eq("id", memberId)
     .eq("gym_id", gym.id);
   if (error) {
     if (error.code === "23505")
-      return { fieldErrors: { dni: "Ya hay un socio con ese DNI" } };
+      return error.message.includes("access_code")
+        ? { fieldErrors: { accessCode: "Ese llavero ya es de otro socio" } }
+        : { fieldErrors: { dni: "Ya hay un socio con ese DNI" } };
     return { error: "No pudimos guardar los cambios" };
   }
   revalidatePath(`/panel/socios/${memberId}`);

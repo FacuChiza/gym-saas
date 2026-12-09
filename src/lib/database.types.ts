@@ -136,6 +136,7 @@ export type Database = {
       }
       gyms: {
         Row: {
+          kiosk_token: string
           brand_color: string
           created_at: string
           id: string
@@ -146,6 +147,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          kiosk_token?: string
           brand_color?: string
           created_at?: string
           id?: string
@@ -155,6 +157,7 @@ export type Database = {
           whatsapp_phone?: string | null
         }
         Update: {
+          kiosk_token?: string
           brand_color?: string
           created_at?: string
           id?: string
@@ -167,6 +170,7 @@ export type Database = {
       }
       members: {
         Row: {
+          access_code: string | null
           archived_at: string | null
           birth_date: string | null
           card_token: string
@@ -184,6 +188,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          access_code?: string | null
           archived_at?: string | null
           birth_date?: string | null
           card_token?: string
@@ -200,6 +205,7 @@ export type Database = {
           user_id?: string | null
         }
         Update: {
+          access_code?: string | null
           archived_at?: string | null
           birth_date?: string | null
           card_token?: string
@@ -587,6 +593,14 @@ export type Database = {
         Returns: boolean
       }
       is_gym_user: { Args: { p_gym_id: string }; Returns: boolean }
+      kiosk_check_in: {
+        Args: { p_code: string; p_token: string }
+        Returns: { first_name: string; paid_until: string | null; repeated: boolean; status: string }[]
+      }
+      kiosk_info: {
+        Args: { p_token: string }
+        Returns: { brand_color: string; gym_name: string; logo_url: string | null }[]
+      }
       register_payment: {
         Args: {
           p_amount: number
