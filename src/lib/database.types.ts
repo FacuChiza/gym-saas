@@ -78,6 +78,186 @@ export type Database = {
         }
         Relationships: []
       }
+      members: {
+        Row: {
+          archived_at: string | null
+          birth_date: string | null
+          card_token: string
+          created_at: string
+          dni: string | null
+          email: string | null
+          full_name: string
+          gym_id: string
+          id: string
+          joined_at: string
+          notes: string | null
+          phone: string | null
+          plan_id: string | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          archived_at?: string | null
+          birth_date?: string | null
+          card_token?: string
+          created_at?: string
+          dni?: string | null
+          email?: string | null
+          full_name: string
+          gym_id: string
+          id?: string
+          joined_at?: string
+          notes?: string | null
+          phone?: string | null
+          plan_id?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          archived_at?: string | null
+          birth_date?: string | null
+          card_token?: string
+          created_at?: string
+          dni?: string | null
+          email?: string | null
+          full_name?: string
+          gym_id?: string
+          id?: string
+          joined_at?: string
+          notes?: string | null
+          phone?: string | null
+          plan_id?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "members_gym_id_fkey"
+            columns: ["gym_id"]
+            isOneToOne: false
+            referencedRelation: "gyms"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "members_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payments: {
+        Row: {
+          amount: number
+          created_at: string
+          created_by: string | null
+          gym_id: string
+          id: string
+          member_id: string
+          method: Database["public"]["Enums"]["payment_method"]
+          notes: string | null
+          paid_at: string
+          period_end: string
+          period_start: string
+          plan_id: string | null
+          plan_name: string
+          receipt_number: number
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          created_by?: string | null
+          gym_id: string
+          id?: string
+          member_id: string
+          method: Database["public"]["Enums"]["payment_method"]
+          notes?: string | null
+          paid_at?: string
+          period_end: string
+          period_start: string
+          plan_id?: string | null
+          plan_name: string
+          receipt_number: number
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          created_by?: string | null
+          gym_id?: string
+          id?: string
+          member_id?: string
+          method?: Database["public"]["Enums"]["payment_method"]
+          notes?: string | null
+          paid_at?: string
+          period_end?: string
+          period_start?: string
+          plan_id?: string | null
+          plan_name?: string
+          receipt_number?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payments_gym_id_fkey"
+            columns: ["gym_id"]
+            isOneToOne: false
+            referencedRelation: "gyms"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payments_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      plans: {
+        Row: {
+          active: boolean
+          created_at: string
+          duration_days: number
+          gym_id: string
+          id: string
+          name: string
+          price: number
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          duration_days?: number
+          gym_id: string
+          id?: string
+          name: string
+          price: number
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          duration_days?: number
+          gym_id?: string
+          id?: string
+          name?: string
+          price?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "plans_gym_id_fkey"
+            columns: ["gym_id"]
+            isOneToOne: false
+            referencedRelation: "gyms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
@@ -102,7 +282,24 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      member_status: {
+        Row: {
+          gym_id: string | null
+          member_id: string | null
+          paid_until: string | null
+          status: string | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "members_gym_id_fkey"
+            columns: ["gym_id"]
+            isOneToOne: false
+            referencedRelation: "gyms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
       create_gym: {
@@ -141,9 +338,46 @@ export type Database = {
         Returns: boolean
       }
       is_gym_user: { Args: { p_gym_id: string }; Returns: boolean }
+      register_payment: {
+        Args: {
+          p_amount: number
+          p_member_id: string
+          p_method: Database["public"]["Enums"]["payment_method"]
+          p_notes?: string
+          p_paid_at?: string
+          p_plan_id: string
+        }
+        Returns: Database["public"]["Tables"]["payments"]["Row"]
+        SetofOptions: {
+          from: "*"
+          to: "payments"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      revenue_by_month: {
+        Args: { p_from: string; p_gym_id: string }
+        Returns: {
+          method: Database["public"]["Enums"]["payment_method"]
+          month: string
+          payments: number
+          total: number
+        }[]
+      }
+      verify_card: {
+        Args: { p_token: string }
+        Returns: {
+          brand_color: string
+          first_name: string
+          gym_name: string
+          paid_until: string
+          valid: boolean
+        }[]
+      }
     }
     Enums: {
       gym_role: "owner" | "trainer" | "member"
+      payment_method: "cash" | "transfer" | "mercadopago"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -152,3 +386,4 @@ export type Database = {
 }
 
 export type GymRole = Database["public"]["Enums"]["gym_role"]
+export type PaymentMethod = Database["public"]["Enums"]["payment_method"]

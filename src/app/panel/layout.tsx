@@ -2,6 +2,7 @@ import Image from "next/image";
 import { Button } from "@/components/ui";
 import { getSession, ROLE_LABEL } from "@/lib/auth";
 import { brandStyle } from "@/lib/brand";
+import { GymSwitcher } from "./_gym/gym-switcher";
 import { ViewAsBar } from "./_view-as/view-as-bar";
 import { Nav } from "./nav";
 
@@ -25,7 +26,7 @@ export default async function PanelLayout({ children }: LayoutProps<"/panel">) {
 
   return (
     <div className="min-h-dvh" style={brandStyle(gym.brandColor)}>
-      <header className="border-b border-border bg-surface">
+      <header className="border-b border-border bg-surface print:hidden">
         <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3">
           {gym.logoUrl ? (
             <Image
@@ -46,6 +47,9 @@ export default async function PanelLayout({ children }: LayoutProps<"/panel">) {
               {session.fullName || session.email} · {ROLE_LABEL[session.role]}
             </p>
           </div>
+          {session.gyms.length > 1 ? (
+            <GymSwitcher gyms={session.gyms} current={gym.id} />
+          ) : null}
           <form action="/auth/salir" method="post">
             <Button variant="ghost" type="submit">
               Salir

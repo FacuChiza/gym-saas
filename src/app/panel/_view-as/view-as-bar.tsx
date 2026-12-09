@@ -11,7 +11,7 @@ const OPTIONS: { role: GymRole; label: string }[] = [
 /** Barra fija para que el dueño recorra la app con cada rol. */
 export function ViewAsBar({ current }: { current: GymRole }) {
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-3 z-50 flex justify-center px-3 pb-[env(safe-area-inset-bottom)]">
+    <div className="pointer-events-none fixed print:hidden inset-x-0 bottom-3 z-50 flex justify-center px-3 pb-[env(safe-area-inset-bottom)]">
       <div className="pointer-events-auto flex items-center gap-1 rounded-full border border-border bg-surface/95 p-1 shadow-3 backdrop-blur">
         <span className="flex items-center gap-1 px-2 text-xs font-medium text-muted">
           <Eye aria-hidden className="size-3.5" /> Ver como

@@ -4,6 +4,7 @@ export type FormState = {
   error?: string;
   fieldErrors?: Record<string, string>;
   ok?: string;
+  receiptId?: string;
 };
 
 export function fieldErrors(error: z.ZodError): Record<string, string> {

@@ -1,17 +1,22 @@
-import { CreditCard } from "lucide-react";
 import type { Metadata } from "next";
-import { requireMember } from "../_member/guard";
-import { ComingSoon, MemberPage } from "../_member/member-page";
+import { redirect } from "next/navigation";
+import { getSession } from "@/lib/auth";
+import { MemberPayments } from "./member-payments";
+import { StaffPayments } from "./staff-payments";
 
 export const metadata: Metadata = { title: "Pagos" };
 
-export default async function PagosPage() {
-  await requireMember();
+export default async function PaymentsPage({
+  searchParams,
+}: PageProps<"/panel/pagos">) {
+  const session = await getSession();
+  if (session.role === "member") return <MemberPayments session={session} />;
+  if (session.role !== "owner") redirect("/panel");
+  const { mes } = await searchParams;
   return (
-    <MemberPage title="Pagos" icon={CreditCard}>
-      <ComingSoon>
-        Tu cuota, cuándo vence y los recibos de cada pago.
-      </ComingSoon>
-    </MemberPage>
+    <StaffPayments
+      session={session}
+      month={typeof mes === "string" ? mes : undefined}
+    />
   );
 }
