@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Card } from "@/components/ui";
 import { getSession } from "@/lib/auth";
+import { MemberHome } from "./_member/member-home";
 
 export const metadata: Metadata = { title: "Inicio" };
 
@@ -16,12 +17,12 @@ const NEXT_UP: Record<string, string[]> = {
     "Armar rutinas",
     "Asignar rutinas a socios",
   ],
-  member: ["Tu carnet", "Tu rutina", "Vencimiento de tu cuota"],
 };
 
 export default async function PanelHome() {
   const session = await getSession();
   const first = session.fullName.split(" ")[0] || "hola";
+  if (session.role === "member") return <MemberHome session={session} />;
 
   return (
     <div className="grid gap-6">

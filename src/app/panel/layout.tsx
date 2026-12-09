@@ -8,6 +8,17 @@ export default async function PanelLayout({ children }: LayoutProps<"/panel">) {
   const session = await getSession();
   const { gym } = session;
 
+  if (session.role === "member") {
+    return (
+      <div
+        className="flex h-dvh flex-col overflow-y-auto"
+        style={brandStyle(gym.brandColor)}
+      >
+        {children}
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-dvh" style={brandStyle(gym.brandColor)}>
       <header className="border-b border-border bg-surface">

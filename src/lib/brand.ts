@@ -14,3 +14,13 @@ export function brandStyle(hex: string): React.CSSProperties {
     "--brand-fg": readableOn(hex),
   } as React.CSSProperties;
 }
+
+/** Oscurece un color hacia negro en `percent` (0 a 100), en sRGB. */
+export function darken(hex: string, percent: number): string {
+  const f = 1 - percent / 100;
+  const ch = (i: number) =>
+    Math.round(Number.parseInt(hex.slice(i, i + 2), 16) * f)
+      .toString(16)
+      .padStart(2, "0");
+  return `#${ch(1)}${ch(3)}${ch(5)}`;
+}
