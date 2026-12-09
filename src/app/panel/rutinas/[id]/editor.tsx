@@ -220,6 +220,7 @@ export function RoutineEditor({
                         value={it[field]}
                         aria-label={label}
                         placeholder={ph}
+                        className="px-2 sm:px-3"
                         onChange={(e) =>
                           update(it.key, { [field]: e.target.value })
                         }
@@ -237,11 +238,11 @@ export function RoutineEditor({
                     <Button
                       type="button"
                       variant="ghost"
-                      className="px-0"
+                      className="size-10 px-0"
                       onClick={() => remove(it.key)}
                       aria-label={`Quitar ${it.exerciseName || "ejercicio"}`}
                     >
-                      <Trash2 aria-hidden className="size-4" />
+                      <Trash2 aria-hidden className="size-4 shrink-0" />
                     </Button>
                   </li>
                 );
