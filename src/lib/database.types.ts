@@ -14,6 +14,42 @@ export type Database = {
   }
   public: {
     Tables: {
+      checkins: {
+        Row: {
+          checked_at: string
+          checked_by: string | null
+          gym_id: string
+          id: string
+          member_id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          checked_at?: string
+          checked_by?: string | null
+          gym_id: string
+          id?: string
+          member_id: string
+          status: string
+        }
+        Update: {
+          checked_at?: string
+          checked_by?: string | null
+          gym_id?: string
+          id?: string
+          member_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "checkins_member_id_gym_id_fkey"
+            columns: ["member_id", "gym_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id", "gym_id"]
+          },
+        ]
+      }
       exercises: {
         Row: {
           created_at: string
@@ -482,6 +518,15 @@ export type Database = {
       }
     }
     Views: {
+      member_last_checkin: {
+        Row: {
+          gym_id: string | null
+          last_checkin: string | null
+          member_id: string | null
+          visits_30d: number | null
+        }
+        Relationships: []
+      }
       member_status: {
         Row: {
           gym_id: string | null
@@ -502,6 +547,10 @@ export type Database = {
       }
     }
     Functions: {
+      checkins_heatmap: {
+        Args: { p_from: string; p_gym_id: string }
+        Returns: { dow: number; hour: number; total: number }[]
+      }
       create_gym: {
         Args: { p_name: string; p_slug: string }
         Returns: {

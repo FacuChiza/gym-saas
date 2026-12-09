@@ -53,3 +53,37 @@ export function countBy<T>(items: T[], key: (item: T) => string) {
   for (const it of items) map.set(key(it), (map.get(key(it)) ?? 0) + 1);
   return map;
 }
+
+export async function loadAttendance(session: Session, members: DashMember[]) {
+  const supabase = await createClient();
+  const from = new Date(Date.now() - 30 * 86_400_000).toISOString();
+  const [{ data: heat }, { data: last }] = await Promise.all([
+    supabase.rpc("checkins_heatmap", {
+      p_gym_id: session.gym.id,
+      p_from: from,
+    }),
+    supabase
+      .from("member_last_checkin")
+      .select("member_id, last_checkin, visits_30d")
+      .eq("gym_id", session.gym.id),
+  ]);
+  const byMember = new Map((last ?? []).map((l) => [l.member_id, l]));
+  const now = Date.now();
+  const atRisk = members
+    .filter((m) => m.status === "active" || m.status === "expiring")
+    .map((m) => {
+      const l = byMember.get(m.id);
+      const lastAt = l?.last_checkin ?? null;
+      const days = lastAt
+        ? Math.floor((now - Date.parse(lastAt)) / 86_400_000)
+        : null;
+      return { ...m, lastCheckin: lastAt, daysAway: days };
+    })
+    .filter((m) => m.daysAway === null || m.daysAway >= 14)
+    .sort((a, b) => (b.daysAway ?? 999) - (a.daysAway ?? 999));
+  const visits30 = (last ?? []).reduce(
+    (s, l) => s + Number(l.visits_30d ?? 0),
+    0,
+  );
+  return { heat: heat ?? [], atRisk, visits30 };
+}

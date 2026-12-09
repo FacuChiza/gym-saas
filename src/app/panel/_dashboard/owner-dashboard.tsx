@@ -14,12 +14,14 @@ import { METHOD_LABEL } from "@/lib/members";
 import { createClient } from "@/lib/supabase/server";
 import {
   AlertList,
+  AtRiskList,
+  HeatmapPanel,
   Panel,
   PlansPanel,
   StatusPanel,
   splitAlerts,
 } from "./blocks";
-import { loadMembers } from "./data";
+import { loadAttendance, loadMembers } from "./data";
 
 const MONTHS = 8;
 
@@ -38,6 +40,7 @@ export async function OwnerDashboard({ session }: { session: Session }) {
     }),
   ]);
 
+  const attendance = await loadAttendance(session, members);
   const months = Array.from({ length: MONTHS }, (_, i) =>
     shiftMonth(fromYm, i),
   );
@@ -183,6 +186,11 @@ export async function OwnerDashboard({ session }: { session: Session }) {
             />
           )}
         </Panel>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-3">
+        <HeatmapPanel heat={attendance.heat} visits30={attendance.visits30} />
+        <AtRiskList members={attendance.atRisk} gymName={session.gym.name} />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">

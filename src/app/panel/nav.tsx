@@ -6,6 +6,7 @@ import type { GymRole } from "@/lib/database.types";
 
 const LINKS: { href: string; label: string; roles: GymRole[] }[] = [
   { href: "/panel", label: "Inicio", roles: ["owner", "trainer"] },
+  { href: "/panel/ingreso", label: "Ingreso", roles: ["owner", "trainer"] },
   { href: "/panel/socios", label: "Socios", roles: ["owner", "trainer"] },
   { href: "/panel/rutinas", label: "Rutinas", roles: ["owner", "trainer"] },
   {

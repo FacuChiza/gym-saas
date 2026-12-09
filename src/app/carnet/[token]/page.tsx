@@ -2,8 +2,10 @@ import { CheckCircle2, XCircle } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { z } from "zod";
+import { getUser } from "@/lib/auth";
 import { formatDate } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
+import { StaffCheckIn } from "./staff-checkin";
 
 export const metadata: Metadata = {
   title: "Verificación de carnet",
@@ -20,6 +22,27 @@ export default async function VerifyCardPage({
   const { data } = await supabase.rpc("verify_card", { p_token: token.data });
   const card = data?.[0];
   if (!card) notFound();
+
+  // Si quien abre el link es dueño o entrenador de ese gimnasio, puede registrar el ingreso.
+  let staffMemberId: string | null = null;
+  const user = await getUser();
+  if (user) {
+    const { data: m } = await supabase
+      .from("members")
+      .select("id, gym_id")
+      .eq("card_token", token.data)
+      .maybeSingle();
+    if (m) {
+      const { data: role } = await supabase
+        .from("gym_memberships")
+        .select("role")
+        .eq("gym_id", m.gym_id)
+        .eq("user_id", user.id)
+        .in("role", ["owner", "trainer"])
+        .maybeSingle();
+      if (role) staffMemberId = m.id;
+    }
+  }
 
   return (
     <main
@@ -40,6 +63,7 @@ export default async function VerifyCardPage({
           ? `Cuota paga hasta el ${formatDate(card.paid_until)}`
           : "Sin pagos registrados"}
       </p>
+      {staffMemberId ? <StaffCheckIn memberId={staffMemberId} /> : null}
       <p className="mt-6 text-sm opacity-80">{card.gym_name}</p>
     </main>
   );

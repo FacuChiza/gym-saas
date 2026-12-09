@@ -59,6 +59,7 @@ pnpm db:types    # regenera src/lib/database.types.ts (requiere supabase link)
 | Ruta | Dueño | Entrenador | Socio |
 | --- | --- | --- | --- |
 | `/panel` | Métricas y alertas | Resumen de socios | Inicio con accesos grandes |
+| `/panel/ingreso` | Recepción: escanear carnet (cámara o lector USB), DNI o nombre | Igual | |
 | `/panel/socios` | Lista, alta, ficha, importar/exportar Excel | Lista y ficha | |
 | `/panel/pagos` | Pagos por mes, exportar Excel | | Mis pagos y recibos |
 | `/panel/planes` | Planes y precios | | |
@@ -76,7 +77,7 @@ Rutas públicas:
 
 - `/login`, `/registro`, `/recuperar`, `/nueva-clave`: acceso.
 - `/g/[slug]`: login con la marca de cada gimnasio.
-- `/carnet/[token]`: verificación del carnet al escanear el QR (verde si está al día, rojo si venció).
+- `/carnet/[token]`: verificación del carnet al escanear el QR (verde si está al día, rojo si venció). Si lo abre un dueño o entrenador logueado, puede registrar el ingreso desde ahí.
 
 El dueño puede ver la app como entrenador o como socio desde la barra "Ver como", sin cambiar de cuenta. Si tiene más de un gimnasio, los cambia desde el selector del encabezado.
 
@@ -98,6 +99,7 @@ Hecho:
 
 - Biblioteca de 115 ejercicios con fotos del movimiento y explicación en español, por grupo muscular. Imágenes de [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (dominio público), servidas desde `public/ejercicios`.
 - Rutinas por día armadas en pantalla o importadas desde Excel (columnas Día, Ejercicio, Series, Reps, Carga, Descanso, Notas), asignadas a socios y descargables en Excel o PDF.
+- Control de ingreso con el carnet: registro de asistencias, aviso de cuota vencida en recepción, mapa de horarios con más gente y lista de socios que dejaron de venir.
 
 Próximo:
 

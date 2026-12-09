@@ -1,12 +1,20 @@
 import { Kpi } from "@/components/charts";
 import type { Session } from "@/lib/auth";
 import { todayAR } from "@/lib/format";
-import { AlertList, PlansPanel, StatusPanel, splitAlerts } from "./blocks";
-import { loadMembers } from "./data";
+import {
+  AlertList,
+  AtRiskList,
+  HeatmapPanel,
+  PlansPanel,
+  StatusPanel,
+  splitAlerts,
+} from "./blocks";
+import { loadAttendance, loadMembers } from "./data";
 
 export async function TrainerDashboard({ session }: { session: Session }) {
   const { members } = await loadMembers(session);
   const { expiring, expired } = splitAlerts(members);
+  const attendance = await loadAttendance(session, members);
   const upToDate = members.filter(
     (m) => m.status === "active" || m.status === "expiring",
   ).length;
@@ -29,6 +37,11 @@ export async function TrainerDashboard({ session }: { session: Session }) {
         <Kpi label="Vencen esta semana" value={String(expiring.length)} />
         <Kpi label="Altas este mes" value={String(newThisMonth)} />
       </div>
+      <div className="grid gap-4 lg:grid-cols-3">
+        <HeatmapPanel heat={attendance.heat} visits30={attendance.visits30} />
+        <AtRiskList members={attendance.atRisk} gymName={session.gym.name} />
+      </div>
+
       <div className="grid gap-4 lg:grid-cols-2">
         <StatusPanel members={members} />
         <PlansPanel members={members} />
