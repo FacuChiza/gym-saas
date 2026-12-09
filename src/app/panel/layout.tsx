@@ -2,6 +2,7 @@ import Image from "next/image";
 import { Button } from "@/components/ui";
 import { getSession, ROLE_LABEL } from "@/lib/auth";
 import { brandStyle } from "@/lib/brand";
+import { ViewAsBar } from "./_view-as/view-as-bar";
 import { Nav } from "./nav";
 
 export default async function PanelLayout({ children }: LayoutProps<"/panel">) {
@@ -11,10 +12,13 @@ export default async function PanelLayout({ children }: LayoutProps<"/panel">) {
   if (session.role === "member") {
     return (
       <div
-        className="flex h-dvh flex-col overflow-y-auto"
+        className={`flex h-dvh flex-col overflow-y-auto ${session.realRole === "owner" ? "pb-16" : ""}`}
         style={brandStyle(gym.brandColor)}
       >
         {children}
+        {session.realRole === "owner" ? (
+          <ViewAsBar current={session.role} />
+        ) : null}
       </div>
     );
   }
@@ -52,7 +56,14 @@ export default async function PanelLayout({ children }: LayoutProps<"/panel">) {
           <Nav role={session.role} />
         </div>
       </header>
-      <main className="mx-auto max-w-5xl px-4 py-6">{children}</main>
+      <main
+        className={`mx-auto max-w-5xl px-4 py-6 ${session.realRole === "owner" ? "pb-24" : ""}`}
+      >
+        {children}
+      </main>
+      {session.realRole === "owner" ? (
+        <ViewAsBar current={session.role} />
+      ) : null}
     </div>
   );
 }

@@ -1,9 +1,20 @@
 import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 
-const PROTECTED = ["/panel", "/onboarding"];
+const PROTECTED = ["/panel", "/onboarding", "/nueva-clave"];
 
 export async function proxy(request: NextRequest) {
+  // Si Supabase no tiene la URL de retorno en su lista, manda el código a la raíz. Lo reencaminamos.
+  if (
+    request.nextUrl.pathname === "/" &&
+    (request.nextUrl.searchParams.has("code") ||
+      request.nextUrl.searchParams.has("token_hash"))
+  ) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/auth/confirm";
+    return NextResponse.redirect(url);
+  }
+
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(

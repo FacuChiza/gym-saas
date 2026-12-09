@@ -6,6 +6,8 @@ import type { GymRole } from "@/lib/database.types";
 import { createClient } from "@/lib/supabase/server";
 
 export const ACTIVE_GYM_COOKIE = "gym_activo";
+/** Solo para dueños: ver la app como entrenador o socio sin cambiar de cuenta. */
+export const VIEW_AS_COOKIE = "ver_como";
 
 export type Gym = {
   id: string;
@@ -20,7 +22,10 @@ export type Session = {
   userId: string;
   email: string;
   fullName: string;
+  /** Rol con el que se muestra la app (puede ser simulado por un dueño). */
   role: GymRole;
+  /** Rol real en la base de datos. Los permisos de datos (RLS) siempre usan este. */
+  realRole: GymRole;
   gym: Gym;
   gyms: { id: string; name: string; role: GymRole }[];
 };
@@ -57,14 +62,21 @@ export const getSession = cache(async (): Promise<Session> => {
   );
   if (rows.length === 0) redirect("/onboarding");
 
-  const preferred = (await cookies()).get(ACTIVE_GYM_COOKIE)?.value;
+  const jar = await cookies();
+  const preferred = jar.get(ACTIVE_GYM_COOKIE)?.value;
   const active = rows.find((r) => r.gym.id === preferred) ?? rows[0];
+  const viewAs = jar.get(VIEW_AS_COOKIE)?.value;
+  const role: GymRole =
+    active.role === "owner" && (viewAs === "trainer" || viewAs === "member")
+      ? viewAs
+      : active.role;
 
   return {
     userId: user.id,
     email: user.email ?? "",
     fullName: profile?.full_name ?? "",
-    role: active.role,
+    role,
+    realRole: active.role,
     gym: {
       id: active.gym.id,
       slug: active.gym.slug,
