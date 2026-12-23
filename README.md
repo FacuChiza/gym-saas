@@ -40,6 +40,7 @@ pnpm build       # build de producción
 pnpm typecheck   # tsc --noEmit
 pnpm lint        # biome
 pnpm db:types    # regenera src/lib/database.types.ts (requiere supabase link)
+PGTEST_URL=postgres://postgres@localhost:5432/postgres pnpm test:db   # tests de base de datos
 ```
 
 ### Variables de entorno
@@ -48,7 +49,9 @@ pnpm db:types    # regenera src/lib/database.types.ts (requiere supabase link)
 | --- | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL` | Cliente y servidor | URL del proyecto de Supabase |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Cliente y servidor | Clave publicable (`sb_publishable_...`) |
-| `SUPABASE_SERVICE_ROLE_KEY` | Solo servidor | Para invitar entrenadores y dar acceso a socios. Nunca con prefijo `NEXT_PUBLIC_` ni en el repo |
+| `SUPABASE_SERVICE_ROLE_KEY` | Solo servidor | Para invitar staff, dar acceso a socios y mandar los recordatorios. Nunca con prefijo `NEXT_PUBLIC_` ni en el repo |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Push | Claves de notificaciones (`npx web-push generate-vapid-keys`) |
+| `CRON_SECRET` | `/api/cron/recordatorios` | Vercel lo manda en el cron diario (9 h de Argentina) |
 
 ### Gimnasio de demo
 
@@ -56,31 +59,36 @@ pnpm db:types    # regenera src/lib/database.types.ts (requiere supabase link)
 
 ## Rutas por rol
 
-| Ruta | Dueño | Entrenador | Socio |
-| --- | --- | --- | --- |
-| `/panel` | Métricas y alertas | Resumen de socios | Inicio con accesos grandes |
-| `/panel/ingreso` | Recepción: escanear carnet (cámara o lector USB), DNI o nombre | Igual | |
-| `/panel/socios` | Lista, alta, ficha, importar/exportar Excel | Lista y ficha | |
-| `/panel/pagos` | Pagos por mes, exportar Excel | | Mis pagos y recibos |
-| `/panel/planes` | Planes y precios | | |
-| `/panel/rutinas` | Rutinas: crear, importar Excel, editar, asignar, exportar | Igual | |
-| `/panel/ejercicios` | Biblioteca por grupo muscular | Igual | Igual |
-| `/panel/equipo` | Entrenadores | | |
-| `/panel/ajustes` | Marca del gimnasio | | |
-| `/panel/carnet` | | | Carnet con QR |
-| `/panel/rutina` | | | Mi rutina por día |
-| `/panel/rutinas/[id]/excel`, `/imprimir` | Descarga | Descarga | Descarga de la rutina asignada |
-| `/panel/cuenta` | | | Mis datos |
-| `/panel/recibos/[id]` | Recibo imprimible | | Recibo propio |
+| Ruta | Dueño | Entrenador | Recepción | Socio |
+| --- | --- | --- | --- | --- |
+| `/panel` | Métricas y alertas | Resumen de socios | Va a Ingreso | Inicio con accesos grandes |
+| `/panel/ingreso` | Escanear carnet (cámara o lector USB), DNI o nombre | Igual | Igual | |
+| `/panel/socios` | Lista, alta, ficha, cobros, estado de cuenta, importar/exportar Excel | Lista, ficha y cargas | Lista, alta, cobros y estado de cuenta | |
+| `/panel/pagos` | Pagos por mes, exportar Excel | | | Mis pagos, saldo y recibos |
+| `/panel/gastos` | Gastos y resultado mensual | | | |
+| `/panel/clases` | Grilla semanal, anotados | Igual | Anotados | Reservar lugar |
+| `/panel/planes` | Planes y precios | | | |
+| `/panel/rutinas` | Rutinas: crear, importar Excel, editar, asignar, exportar | Igual | | |
+| `/panel/ejercicios` | Biblioteca y ejercicios propios con fotos o video | Igual | | Biblioteca |
+| `/panel/equipo` | Entrenadores y recepción | | | |
+| `/panel/ajustes` | Marca del gimnasio y kiosco | | | |
+| `/panel/carnet` | | | | Carnet con QR |
+| `/panel/rutina` | | | | Mi rutina por día y anotar cargas |
+| `/panel/progreso` | | | | Mi progreso por ejercicio |
+| `/panel/rutinas/[id]/excel`, `/imprimir` | Descarga | Descarga | | Descarga de la rutina asignada |
+| `/panel/cuenta` | | | | Mis datos, saldo, avisos y contraseña |
+| `/panel/recibos/[id]` | Recibo imprimible | | Recibo imprimible | Recibo propio |
 
 Rutas públicas:
 
 - `/login`, `/registro`, `/recuperar`, `/nueva-clave`: acceso.
 - `/g/[slug]`: login con la marca de cada gimnasio.
 - `/kiosco/[token]`: kiosco de autoingreso para una tablet en la entrada (DNI o llavero RFID). El link está en Ajustes y se puede regenerar.
+- `/legal/terminos`, `/legal/privacidad`: borradores (completar los datos entre corchetes y revisar con un abogado).
+- `/admin`: admin de plataforma (solo usuarios en la tabla `platform_admins`). Lista todos los gyms y permite suspenderlos.
 - `/carnet/[token]`: verificación del carnet al escanear el QR (verde si está al día, rojo si venció). Si lo abre un dueño o entrenador logueado, puede registrar el ingreso desde ahí.
 
-El dueño puede ver la app como entrenador o como socio desde la barra "Ver como", sin cambiar de cuenta. Si tiene más de un gimnasio, los cambia desde el selector del encabezado.
+El dueño puede ver la app como entrenador, recepción o socio desde la barra "Ver como", sin cambiar de cuenta. Si tiene más de un gimnasio, los cambia desde el selector del encabezado.
 
 ## Cómo está armado
 
@@ -88,6 +96,10 @@ El dueño puede ver la app como entrenador o como socio desde la barra "Ver como
 - `src/lib/auth.ts` es la capa de acceso: cada página y server action llama a `getSession()` o `requireRole()`.
 - Los pagos entran por la función `register_payment`, que encadena el período de la cuota y numera el recibo por gimnasio.
 - El estado de cada socio (al día, por vencer, vencido, sin pagos) lo calcula la vista `member_status`.
+- Estado de cuenta: `account_entries` guarda cargos, descuentos y pagos a cuenta aparte de las cuotas. Una cuota pagada con `register_payment` queda saldada sola, así que el saldo (`member_balance`) solo suma esos movimientos.
+- Las reservas de clases entran por `book_class`, que controla el cupo con un lock por clase y fecha.
+- Las consultas grandes usan `fetchAll` (`src/lib/fetch-all.ts`) para pasar el corte de 1000 filas de Supabase.
+- Tests: `supabase/tests/db_test.sql` corre todas las migraciones en un Postgres común y prueba permisos por rol, cobros, saldo, cupos, cargas, kiosco y admin.
 
 ## Estado
 
@@ -102,9 +114,10 @@ Hecho:
 - Rutinas por día armadas en pantalla o importadas desde Excel (columnas Día, Ejercicio, Series, Reps, Carga, Descanso, Notas), asignadas a socios y descargables en Excel o PDF.
 - Control de ingreso con el carnet: registro de asistencias, aviso de cuota vencida en recepción, mapa de horarios con más gente y lista de socios que dejaron de venir.
 
-Próximo:
+- Rol recepción, estado de cuenta por socio, gastos y resultado mensual, clases con cupo y reservas, registro de cargas y progreso, ejercicios propios con fotos o video, recordatorios push diarios, admin de plataforma con suspensión, límite de intentos en el kiosco.
 
-- Estado de cuenta como movimientos (cargos, pagos, descuentos).
+Próximo (depende de cuentas externas):
+
 - Pago online del socio con Mercado Pago y, más adelante, débito automático.
-- Notificaciones push, rol recepción y panel de administración de la plataforma.
 - Mails desde dominio propio (SMTP) y WhatsApp automático con la API de Meta.
+- Factura electrónica de ARCA.
