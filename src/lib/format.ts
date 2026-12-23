@@ -53,8 +53,33 @@ export function shiftMonth(ym: string, delta: number) {
 }
 
 export function formatCompactMoney(n: number) {
-  if (n >= 1_000_000)
-    return `$${(n / 1_000_000).toLocaleString("es-AR", { maximumFractionDigits: 1 })} M`;
-  if (n >= 1_000) return `$${Math.round(n / 1_000)} mil`;
-  return formatMoney(n);
+  const sign = n < 0 ? "−" : "";
+  const a = Math.abs(n);
+  if (a >= 1_000_000)
+    return `${sign}$${(a / 1_000_000).toLocaleString("es-AR", { maximumFractionDigits: 1 })} M`;
+  if (a >= 1_000) return `${sign}$${Math.round(a / 1_000)} mil`;
+  return `${sign}${formatMoney(a)}`;
 }
+
+/** Suma días a un YYYY-MM-DD. */
+export function addDays(iso: string, days: number) {
+  const d = new Date(`${iso.slice(0, 10)}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Día de la semana ISO (1 = lunes ... 7 = domingo) de un YYYY-MM-DD. */
+export function isoWeekday(iso: string) {
+  const day = new Date(`${iso.slice(0, 10)}T12:00:00Z`).getUTCDay();
+  return day === 0 ? 7 : day;
+}
+
+export const WEEKDAYS = [
+  "Lunes",
+  "Martes",
+  "Miércoles",
+  "Jueves",
+  "Viernes",
+  "Sábado",
+  "Domingo",
+];

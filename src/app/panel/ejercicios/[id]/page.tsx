@@ -3,7 +3,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ExerciseMedia } from "@/components/exercise-media";
+import { buttonClass } from "@/components/ui";
 import { getSession } from "@/lib/auth";
+import { youtubeEmbed } from "@/lib/exercises";
 import { createClient } from "@/lib/supabase/server";
 import { MemberPage } from "../../_member/member-page";
 
@@ -18,7 +20,7 @@ export default async function ExercisePage({
   const { data: e } = await supabase
     .from("exercises")
     .select(
-      "id, name, muscle_group, equipment, level, instructions, images, video_url",
+      "id, gym_id, name, muscle_group, equipment, level, instructions, images, video_url",
     )
     .eq("id", id)
     .maybeSingle();
@@ -29,6 +31,7 @@ export default async function ExercisePage({
     ["Equipo", e.equipment],
     ["Nivel", e.level],
   ].filter((f): f is [string, string] => Boolean(f[1]));
+  const embed = youtubeEmbed(e.video_url);
 
   const body = (
     <div className="mx-auto grid max-w-2xl gap-5">
@@ -57,7 +60,16 @@ export default async function ExercisePage({
           <p className="mt-1 text-pretty">{e.instructions}</p>
         </section>
       ) : null}
-      {e.video_url ? (
+      {embed ? (
+        <iframe
+          src={embed}
+          title={`Video: ${e.name}`}
+          className="aspect-video w-full rounded-3xl border border-border"
+          allow="encrypted-media; picture-in-picture"
+          allowFullScreen
+          loading="lazy"
+        />
+      ) : e.video_url ? (
         <a
           href={e.video_url}
           target="_blank"
@@ -85,6 +97,14 @@ export default async function ExercisePage({
       >
         <ArrowLeft aria-hidden className="size-4" /> Ejercicios
       </Link>
+      {e.gym_id && (session.role === "owner" || session.role === "trainer") ? (
+        <Link
+          href={`/panel/ejercicios/${e.id}/editar`}
+          className={buttonClass("secondary", "w-fit")}
+        >
+          Editar
+        </Link>
+      ) : null}
       {body}
     </div>
   );

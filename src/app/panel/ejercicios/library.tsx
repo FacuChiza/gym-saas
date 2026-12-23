@@ -3,24 +3,11 @@ import Link from "next/link";
 import { ExerciseMedia } from "@/components/exercise-media";
 import { Input } from "@/components/ui";
 import type { Session } from "@/lib/auth";
+import { MUSCLE_GROUPS } from "@/lib/exercises";
 import { normalizeName } from "@/lib/routines";
 import { createClient } from "@/lib/supabase/server";
 
-export const MUSCLE_GROUPS = [
-  "Pecho",
-  "Espalda",
-  "Hombros",
-  "Bíceps",
-  "Tríceps",
-  "Piernas",
-  "Isquiotibiales",
-  "Glúteos",
-  "Pantorrillas",
-  "Abdomen",
-  "Trapecio",
-  "Cardio",
-  "Movilidad",
-];
+export { MUSCLE_GROUPS };
 
 export async function ExerciseLibrary({
   session,
@@ -34,7 +21,7 @@ export async function ExerciseLibrary({
   const supabase = await createClient();
   let query = supabase
     .from("exercises")
-    .select("id, name, muscle_group, equipment, images")
+    .select("id, gym_id, name, muscle_group, equipment, images")
     .or(`gym_id.is.null,gym_id.eq.${session.gym.id}`)
     .order("name");
   if (group) query = query.eq("muscle_group", group);
@@ -102,6 +89,9 @@ export async function ExerciseLibrary({
                 <div className="p-3">
                   <p className="text-sm leading-snug font-semibold">{e.name}</p>
                   <p className="mt-0.5 text-xs text-muted">
+                    {e.gym_id ? (
+                      <span className="font-medium text-brand">Del gym · </span>
+                    ) : null}
                     {e.muscle_group}
                     {e.equipment ? ` · ${e.equipment}` : ""}
                   </p>

@@ -2,6 +2,7 @@ import { ChevronLeft, ChevronRight, Download } from "lucide-react";
 import Link from "next/link";
 import { buttonClass, Card } from "@/components/ui";
 import type { Session } from "@/lib/auth";
+import { fetchAll } from "@/lib/fetch-all";
 import { formatDate, formatMoney, shiftMonth, todayAR } from "@/lib/format";
 import { METHOD_LABEL } from "@/lib/members";
 import { createClient } from "@/lib/supabase/server";
@@ -19,18 +20,19 @@ export async function StaffPayments({
   const to = `${shiftMonth(ym, 1)}-01`;
 
   const supabase = await createClient();
-  const { data: payments } = await supabase
-    .from("payments")
-    .select(
-      "id, receipt_number, paid_at, amount, method, plan_name, member_id, members(full_name)",
-    )
-    .eq("gym_id", session.gym.id)
-    .gte("paid_at", from)
-    .lt("paid_at", to)
-    .order("paid_at", { ascending: false })
-    .order("receipt_number", { ascending: false });
-
-  const list = payments ?? [];
+  const list = await fetchAll((a, b) =>
+    supabase
+      .from("payments")
+      .select(
+        "id, receipt_number, paid_at, amount, method, plan_name, member_id, members(full_name)",
+      )
+      .eq("gym_id", session.gym.id)
+      .gte("paid_at", from)
+      .lt("paid_at", to)
+      .order("paid_at", { ascending: false })
+      .order("receipt_number", { ascending: false })
+      .range(a, b),
+  );
   const total = list.reduce((s, p) => s + p.amount, 0);
   const byMethod = new Map<string, number>();
   for (const p of list)

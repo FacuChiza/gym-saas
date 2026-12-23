@@ -2,18 +2,23 @@ import { Eye, FileText, IdCard, MessageCircle } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AccountList, balanceText } from "@/components/account-list";
+import { ConfirmButton } from "@/components/confirm-button";
 import { StatusBadge } from "@/components/status-badge";
 import { Button, buttonClass, Card } from "@/components/ui";
+import { loadAccount } from "@/lib/account";
 import { requireRole } from "@/lib/auth";
 import { formatDate, formatMoney, todayAR } from "@/lib/format";
 import { asStatus, METHOD_LABEL, whatsappLink } from "@/lib/members";
+import { byExercise, loadLogs, logLabel } from "@/lib/progress";
 import { siteOrigin } from "@/lib/site";
 import { createClient } from "@/lib/supabase/server";
 import { viewAsMember } from "../../_view-as/actions";
 import { setMemberRoutine } from "../../rutinas/actions";
-import { archiveMember, updateMember } from "../actions";
+import { archiveMember, deleteAccountEntry, updateMember } from "../actions";
 import { MemberForm } from "../member-form";
 import { AccessButton } from "./access-button";
+import { AccountForm } from "./account-form";
 import { PaymentForm } from "./payment-form";
 
 export const metadata: Metadata = { title: "Ficha del socio" };
@@ -21,10 +26,11 @@ export const metadata: Metadata = { title: "Ficha del socio" };
 export default async function MemberDetailPage({
   params,
 }: PageProps<"/panel/socios/[id]">) {
-  const session = await requireRole("owner", "trainer");
+  const session = await requireRole("owner", "trainer", "reception");
   const { id } = await params;
   const supabase = await createClient();
   const isOwner = session.role === "owner";
+  const canCharge = isOwner || session.role === "reception";
 
   const [
     { data: member },
@@ -51,7 +57,7 @@ export default async function MemberDetailPage({
       .eq("gym_id", session.gym.id)
       .eq("active", true)
       .order("price", { ascending: false }),
-    isOwner
+    canCharge
       ? supabase
           .from("payments")
           .select(
@@ -67,6 +73,13 @@ export default async function MemberDetailPage({
   const first = member.full_name.split(" ")[0];
   const total = (payments ?? []).reduce((s, p) => s + p.amount, 0);
   const origin = await siteOrigin();
+  const account = canCharge
+    ? await loadAccount(member.id)
+    : { entries: [], balance: 0 };
+  const progress =
+    session.role === "reception"
+      ? []
+      : byExercise(await loadLogs(member.id, 200)).slice(0, 8);
   const [{ data: routines }, { data: assignment }] = await Promise.all([
     supabase
       .from("routines")
@@ -130,51 +143,68 @@ export default async function MemberDetailPage({
         ) : null}
       </div>
 
-      <Card>
-        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="font-semibold">Rutina</h2>
-          {assignment ? (
-            <Link
-              href={`/panel/rutinas/${assignment.routine_id}`}
-              className="text-sm text-muted hover:text-fg hover:underline"
+      {session.role === "reception" ? null : (
+        <Card>
+          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="font-semibold">Rutina</h2>
+            {assignment ? (
+              <Link
+                href={`/panel/rutinas/${assignment.routine_id}`}
+                className="text-sm text-muted hover:text-fg hover:underline"
+              >
+                Ver rutina
+              </Link>
+            ) : null}
+          </div>
+          {(routines ?? []).length === 0 ? (
+            <p className="text-sm text-muted">
+              Todavía no hay rutinas.{" "}
+              <Link href="/panel/rutinas/nueva" className="underline">
+                Crear una
+              </Link>
+            </p>
+          ) : (
+            <form
+              action={setMemberRoutine.bind(null, member.id)}
+              className="flex flex-wrap gap-2"
             >
-              Ver rutina
-            </Link>
+              <select
+                name="routineId"
+                defaultValue={assignment?.routine_id ?? ""}
+                aria-label="Rutina asignada"
+                className="h-10 min-w-56 flex-1 rounded-ui border border-border bg-surface px-3 text-sm"
+              >
+                <option value="">Sin rutina</option>
+                {(routines ?? []).map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.name}
+                  </option>
+                ))}
+              </select>
+              <Button type="submit" variant="secondary">
+                Guardar
+              </Button>
+            </form>
+          )}
+          {progress.length > 0 ? (
+            <div className="mt-4 border-t border-border pt-3">
+              <h3 className="mb-2 text-sm font-medium">Últimas cargas</h3>
+              <ul className="grid gap-1 text-sm sm:grid-cols-2">
+                {progress.map((list) => (
+                  <li key={list[0].id} className="flex justify-between gap-2">
+                    <span className="truncate">{list[0].exerciseName}</span>
+                    <span className="shrink-0 tabular-nums text-muted">
+                      {logLabel(list[0])} · {formatDate(list[0].loggedOn)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
           ) : null}
-        </div>
-        {(routines ?? []).length === 0 ? (
-          <p className="text-sm text-muted">
-            Todavía no hay rutinas.{" "}
-            <Link href="/panel/rutinas/nueva" className="underline">
-              Crear una
-            </Link>
-          </p>
-        ) : (
-          <form
-            action={setMemberRoutine.bind(null, member.id)}
-            className="flex flex-wrap gap-2"
-          >
-            <select
-              name="routineId"
-              defaultValue={assignment?.routine_id ?? ""}
-              aria-label="Rutina asignada"
-              className="h-10 min-w-56 flex-1 rounded-ui border border-border bg-surface px-3 text-sm"
-            >
-              <option value="">Sin rutina</option>
-              {(routines ?? []).map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.name}
-                </option>
-              ))}
-            </select>
-            <Button type="submit" variant="secondary">
-              Guardar
-            </Button>
-          </form>
-        )}
-      </Card>
+        </Card>
+      )}
 
-      {isOwner ? (
+      {canCharge ? (
         <Card>
           <h2 className="mb-4 font-semibold">Registrar pago</h2>
           <PaymentForm
@@ -186,7 +216,54 @@ export default async function MemberDetailPage({
         </Card>
       ) : null}
 
-      {isOwner ? (
+      {canCharge ? (
+        <Card>
+          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="font-semibold">Estado de cuenta</h2>
+            <p
+              className={`text-sm font-medium ${account.balance > 0 ? "text-danger" : "text-muted"}`}
+            >
+              {balanceText(account.balance)}
+            </p>
+          </div>
+          <p className="mb-3 text-sm text-muted">
+            Las cuotas pagadas ya quedan saldadas. Acá van los cargos extra
+            (matrícula, deudas), descuentos y pagos parciales.
+          </p>
+          {account.entries.length > 0 ? (
+            <div className="mb-4">
+              <AccountList
+                entries={account.entries}
+                action={
+                  isOwner
+                    ? (e) => (
+                        <form
+                          action={deleteAccountEntry.bind(
+                            null,
+                            member.id,
+                            e.id,
+                          )}
+                        >
+                          <Button
+                            type="submit"
+                            variant="ghost"
+                            className="h-8 px-2 text-xs text-muted"
+                            aria-label={`Borrar ${e.concept}`}
+                          >
+                            Borrar
+                          </Button>
+                        </form>
+                      )
+                    : undefined
+                }
+              />
+            </div>
+          ) : null}
+          <AccountForm memberId={member.id} today={todayAR()} />
+        </Card>
+      ) : null}
+
+      {canCharge ? (
         <Card className="overflow-hidden p-0">
           <div className="flex items-baseline justify-between px-4 pt-4 pb-2">
             <h2 className="font-semibold">Pagos</h2>
@@ -267,7 +344,7 @@ export default async function MemberDetailPage({
         </Card>
       ) : null}
 
-      {isOwner ? (
+      {canCharge ? (
         <Card>
           <h2 className="mb-4 font-semibold">Datos</h2>
           <MemberForm
@@ -284,14 +361,18 @@ export default async function MemberDetailPage({
               accessCode: member.access_code,
             }}
           />
-          <form
-            action={archiveMember.bind(null, member.id)}
-            className="mt-6 border-t border-border pt-4"
-          >
-            <Button type="submit" variant="ghost" className="text-danger">
-              Dar de baja (archivar)
-            </Button>
-          </form>
+          {isOwner ? (
+            <form
+              action={archiveMember.bind(null, member.id)}
+              className="mt-6 border-t border-border pt-4"
+            >
+              <ConfirmButton
+                label="Dar de baja (archivar)"
+                confirmLabel="Sí, dar de baja"
+                warning="Sale de la lista de socios y su carnet deja de valer. Los pagos quedan guardados."
+              />
+            </form>
+          ) : null}
         </Card>
       ) : (
         <Card>

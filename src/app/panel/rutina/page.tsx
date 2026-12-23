@@ -1,10 +1,18 @@
-import { ChevronRight, FileDown, ListChecks, Printer } from "lucide-react";
+import {
+  ChevronRight,
+  FileDown,
+  ListChecks,
+  Printer,
+  TrendingUp,
+} from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { byExercise, loadLogs, logLabel } from "@/lib/progress";
 import { getAssignedRoutineId, getRoutine, groupByDay } from "@/lib/routines";
 import { getViewedMember } from "@/lib/viewed-member";
 import { requireMember } from "../_member/guard";
 import { MemberPage } from "../_member/member-page";
+import { LogForm } from "../progreso/log-form";
 
 export const metadata: Metadata = { title: "Mi rutina" };
 
@@ -39,6 +47,13 @@ export default async function MiRutinaPage({
   const { dia } = await searchParams;
   const wanted = Number(typeof dia === "string" ? dia : NaN);
   const [day, items] = days.find(([d]) => d === wanted) ?? days[0];
+  const canLog = session.realRole === "member";
+  const lastByName = new Map(
+    (member ? byExercise(await loadLogs(member.id, 300)) : []).map((list) => [
+      list[0].exerciseName.toLowerCase(),
+      logLabel(list[0]),
+    ]),
+  );
 
   return (
     <MemberPage title="Mi rutina" icon={ListChecks}>
@@ -115,25 +130,45 @@ export default async function MiRutinaPage({
                 ) : null}
               </>
             );
+            const last = lastByName.get(it.exerciseName.toLowerCase());
             return (
-              <li key={it.id}>
+              <li key={it.id} className="rounded-3xl bg-surface shadow-1">
                 {it.exerciseId ? (
                   <Link
                     href={`/panel/ejercicios/${it.exerciseId}`}
-                    className="flex gap-4 rounded-3xl bg-surface p-3 shadow-1 transition-shadow hover:shadow-2"
+                    className="flex gap-4 rounded-3xl p-3"
                   >
                     {content}
                   </Link>
                 ) : (
-                  <div className="flex gap-4 rounded-3xl bg-surface p-3 shadow-1">
-                    {content}
-                  </div>
+                  <div className="flex gap-4 p-3">{content}</div>
                 )}
+                <div className="border-t border-border px-3 pt-2 pb-3">
+                  {canLog ? (
+                    <LogForm
+                      exerciseId={it.exerciseId}
+                      exerciseName={it.exerciseName}
+                      last={last}
+                    />
+                  ) : (
+                    <p className="text-xs text-muted">
+                      {last
+                        ? `Última carga: ${last}`
+                        : "El socio anota acá el peso que usa."}
+                    </p>
+                  )}
+                </div>
               </li>
             );
           })}
         </ol>
 
+        <Link
+          href="/panel/progreso"
+          className="flex items-center justify-center gap-2 rounded-2xl bg-brand py-3 font-semibold text-brand-fg shadow-1"
+        >
+          <TrendingUp aria-hidden className="size-5" /> Mi progreso
+        </Link>
         <div className="grid grid-cols-2 gap-3">
           <a
             href={`/panel/rutinas/${routine.id}/excel`}

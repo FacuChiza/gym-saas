@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { requireRole } from "@/lib/auth";
 import { buildWorkbook, xlsxResponse } from "@/lib/excel";
+import { fetchAll } from "@/lib/fetch-all";
 import { todayAR } from "@/lib/format";
 import { METHOD_LABEL } from "@/lib/members";
 import { createClient } from "@/lib/supabase/server";
@@ -13,15 +14,18 @@ export async function GET(request: NextRequest) {
   const next = new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 10);
 
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("payments")
-    .select(
-      "receipt_number, paid_at, amount, method, plan_name, period_start, period_end, notes, members(full_name, dni)",
-    )
-    .eq("gym_id", gym.id)
-    .gte("paid_at", `${ym}-01`)
-    .lt("paid_at", next)
-    .order("receipt_number");
+  const data = await fetchAll((a, b) =>
+    supabase
+      .from("payments")
+      .select(
+        "receipt_number, paid_at, amount, method, plan_name, period_start, period_end, notes, members(full_name, dni)",
+      )
+      .eq("gym_id", gym.id)
+      .gte("paid_at", `${ym}-01`)
+      .lt("paid_at", next)
+      .order("receipt_number")
+      .range(a, b),
+  );
 
   const d = (iso: string) => new Date(`${iso}T00:00:00Z`);
   const { wb, ws } = await buildWorkbook(

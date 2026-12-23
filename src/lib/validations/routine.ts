@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MUSCLE_GROUPS } from "@/lib/exercises";
 
 const short = (max: number) =>
   z
@@ -34,3 +35,33 @@ export const routineSaveSchema = routineMetaSchema.extend({
 
 export type RoutineItemInput = z.input<typeof routineItemSchema>;
 export type RoutineSave = z.output<typeof routineSaveSchema>;
+
+export const exerciseSchema = z.object({
+  name: z.string().trim().min(2, "Mínimo 2 caracteres").max(120),
+  muscleGroup: z.enum(MUSCLE_GROUPS as [string, ...string[]], {
+    message: "Elegí un grupo muscular",
+  }),
+  equipment: z
+    .string()
+    .trim()
+    .max(60)
+    .transform((v) => v || null),
+  level: z
+    .string()
+    .trim()
+    .max(30)
+    .transform((v) => v || null),
+  instructions: z
+    .string()
+    .trim()
+    .max(2000)
+    .transform((v) => v || null),
+  videoUrl: z
+    .string()
+    .trim()
+    .refine(
+      (v) => v === "" || /^https:\/\//.test(v),
+      "Pegá un link que empiece con https://",
+    )
+    .transform((v) => v || null),
+});

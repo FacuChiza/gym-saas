@@ -4,6 +4,7 @@ import Link from "next/link";
 import { StatusBadge } from "@/components/status-badge";
 import { buttonClass, Card, Input } from "@/components/ui";
 import { requireRole } from "@/lib/auth";
+import { fetchAll } from "@/lib/fetch-all";
 import { formatDate } from "@/lib/format";
 import {
   asStatus,
@@ -26,7 +27,7 @@ const FILTERS: (MemberStatus | "todos")[] = [
 export default async function MembersPage({
   searchParams,
 }: PageProps<"/panel/socios">) {
-  const session = await requireRole("owner", "trainer");
+  const session = await requireRole("owner", "trainer", "reception");
   const { q, estado } = await searchParams;
   const query = typeof q === "string" ? q.trim().toLowerCase() : "";
   const filter =
@@ -35,21 +36,29 @@ export default async function MembersPage({
       : "todos";
 
   const supabase = await createClient();
-  const [{ data: members }, { data: statuses }] = await Promise.all([
-    supabase
-      .from("members")
-      .select("id, full_name, dni, phone, plans(name)")
-      .eq("gym_id", session.gym.id)
-      .is("archived_at", null)
-      .order("full_name"),
-    supabase
-      .from("member_status")
-      .select("member_id, status, paid_until")
-      .eq("gym_id", session.gym.id),
+  const [members, statuses] = await Promise.all([
+    fetchAll((a, b) =>
+      supabase
+        .from("members")
+        .select("id, full_name, dni, phone, plans(name)")
+        .eq("gym_id", session.gym.id)
+        .is("archived_at", null)
+        .order("full_name")
+        .order("id")
+        .range(a, b),
+    ),
+    fetchAll((a, b) =>
+      supabase
+        .from("member_status")
+        .select("member_id, status, paid_until")
+        .eq("gym_id", session.gym.id)
+        .order("member_id")
+        .range(a, b),
+    ),
   ]);
-  const byId = new Map((statuses ?? []).map((s) => [s.member_id, s]));
+  const byId = new Map(statuses.map((s) => [s.member_id, s]));
 
-  const rows = (members ?? [])
+  const rows = members
     .map((m) => ({
       ...m,
       status: asStatus(byId.get(m.id)?.status),
@@ -64,7 +73,7 @@ export default async function MembersPage({
     );
 
   const counts = new Map<string, number>();
-  for (const m of members ?? []) {
+  for (const m of members) {
     const s = asStatus(byId.get(m.id)?.status);
     counts.set(s, (counts.get(s) ?? 0) + 1);
   }
@@ -74,21 +83,25 @@ export default async function MembersPage({
     <div className="grid gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">Socios</h1>
-        {isOwner ? (
+        {isOwner || session.role === "reception" ? (
           <div className="flex flex-wrap gap-2">
-            <Link
-              href="/panel/socios/exportar"
-              className={buttonClass("secondary")}
-              prefetch={false}
-            >
-              <Download aria-hidden className="size-4" /> Exportar
-            </Link>
-            <Link
-              href="/panel/socios/importar"
-              className={buttonClass("secondary")}
-            >
-              <Upload aria-hidden className="size-4" /> Importar Excel
-            </Link>
+            {isOwner ? (
+              <>
+                <Link
+                  href="/panel/socios/exportar"
+                  className={buttonClass("secondary")}
+                  prefetch={false}
+                >
+                  <Download aria-hidden className="size-4" /> Exportar
+                </Link>
+                <Link
+                  href="/panel/socios/importar"
+                  className={buttonClass("secondary")}
+                >
+                  <Upload aria-hidden className="size-4" /> Importar Excel
+                </Link>
+              </>
+            ) : null}
             <Link href="/panel/socios/nuevo" className={buttonClass("primary")}>
               <Plus aria-hidden className="size-4" /> Nuevo socio
             </Link>

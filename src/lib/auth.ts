@@ -46,7 +46,7 @@ export const getSession = cache(async (): Promise<Session> => {
     supabase
       .from("gym_memberships")
       .select(
-        "role, gyms(id, slug, name, logo_url, brand_color, whatsapp_phone)",
+        "role, gyms(id, slug, name, logo_url, brand_color, whatsapp_phone, suspended_at)",
       )
       .eq("user_id", user.id)
       .order("created_at"),
@@ -67,9 +67,11 @@ export const getSession = cache(async (): Promise<Session> => {
   const active = rows.find((r) => r.gym.id === preferred) ?? rows[0];
   const viewAs = jar.get(VIEW_AS_COOKIE)?.value;
   const role: GymRole =
-    active.role === "owner" && (viewAs === "trainer" || viewAs === "member")
+    active.role === "owner" &&
+    (viewAs === "trainer" || viewAs === "reception" || viewAs === "member")
       ? viewAs
       : active.role;
+  if (active.gym.suspended_at) redirect("/suspendido");
 
   return {
     userId: user.id,
@@ -98,5 +100,6 @@ export async function requireRole(...roles: GymRole[]): Promise<Session> {
 export const ROLE_LABEL: Record<GymRole, string> = {
   owner: "Dueño",
   trainer: "Entrenador",
+  reception: "Recepción",
   member: "Socio",
 };

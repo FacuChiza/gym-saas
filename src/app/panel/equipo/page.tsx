@@ -14,7 +14,7 @@ export default async function TeamPage() {
     .from("gym_memberships")
     .select("user_id, role, created_at")
     .eq("gym_id", gym.id)
-    .in("role", ["owner", "trainer"])
+    .in("role", ["owner", "trainer", "reception"])
     .order("created_at");
 
   const ids = (memberships ?? []).map((m) => m.user_id);

@@ -17,7 +17,7 @@ const time = new Intl.DateTimeFormat("es-AR", {
 });
 
 export default async function IngresoPage() {
-  const session = await requireRole("owner", "trainer");
+  const session = await requireRole("owner", "trainer", "reception");
   const supabase = await createClient();
   const start = new Date(`${todayAR()}T00:00:00-03:00`).toISOString();
   const { data } = await supabase

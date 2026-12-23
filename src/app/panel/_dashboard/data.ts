@@ -1,5 +1,6 @@
 import "server-only";
 import type { Session } from "@/lib/auth";
+import { fetchAll } from "@/lib/fetch-all";
 import { asStatus, type MemberStatus } from "@/lib/members";
 import { createClient } from "@/lib/supabase/server";
 
@@ -15,25 +16,32 @@ export type DashMember = {
 
 export async function loadMembers(session: Session) {
   const supabase = await createClient();
-  const [{ data: members }, { data: statuses }, { count: trainers }] =
-    await Promise.all([
+  const [members, statuses, { count: trainers }] = await Promise.all([
+    fetchAll((a, b) =>
       supabase
         .from("members")
         .select("id, full_name, phone, joined_at, plans(name)")
         .eq("gym_id", session.gym.id)
-        .is("archived_at", null),
+        .is("archived_at", null)
+        .order("id")
+        .range(a, b),
+    ),
+    fetchAll((a, b) =>
       supabase
         .from("member_status")
         .select("member_id, status, paid_until")
-        .eq("gym_id", session.gym.id),
-      supabase
-        .from("gym_memberships")
-        .select("id", { count: "exact", head: true })
         .eq("gym_id", session.gym.id)
-        .eq("role", "trainer"),
-    ]);
-  const byId = new Map((statuses ?? []).map((s) => [s.member_id, s]));
-  const list: DashMember[] = (members ?? []).map((m) => {
+        .order("member_id")
+        .range(a, b),
+    ),
+    supabase
+      .from("gym_memberships")
+      .select("id", { count: "exact", head: true })
+      .eq("gym_id", session.gym.id)
+      .eq("role", "trainer"),
+  ]);
+  const byId = new Map(statuses.map((s) => [s.member_id, s]));
+  const list: DashMember[] = members.map((m) => {
     const st = byId.get(m.id);
     return {
       id: m.id,
@@ -57,17 +65,21 @@ export function countBy<T>(items: T[], key: (item: T) => string) {
 export async function loadAttendance(session: Session, members: DashMember[]) {
   const supabase = await createClient();
   const from = new Date(Date.now() - 30 * 86_400_000).toISOString();
-  const [{ data: heat }, { data: last }] = await Promise.all([
+  const [{ data: heat }, last] = await Promise.all([
     supabase.rpc("checkins_heatmap", {
       p_gym_id: session.gym.id,
       p_from: from,
     }),
-    supabase
-      .from("member_last_checkin")
-      .select("member_id, last_checkin, visits_30d")
-      .eq("gym_id", session.gym.id),
+    fetchAll((a, b) =>
+      supabase
+        .from("member_last_checkin")
+        .select("member_id, last_checkin, visits_30d")
+        .eq("gym_id", session.gym.id)
+        .order("member_id")
+        .range(a, b),
+    ),
   ]);
-  const byMember = new Map((last ?? []).map((l) => [l.member_id, l]));
+  const byMember = new Map(last.map((l) => [l.member_id, l]));
   const now = Date.now();
   const atRisk = members
     .filter((m) => m.status === "active" || m.status === "expiring")

@@ -7,7 +7,11 @@ import { requireRole } from "@/lib/auth";
 import { type FormState, fieldErrors } from "@/lib/form";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { memberSchema, paymentSchema } from "@/lib/validations/member";
+import {
+  accountEntrySchema,
+  memberSchema,
+  paymentSchema,
+} from "@/lib/validations/member";
 
 function readMember(formData: FormData) {
   return memberSchema.safeParse({
@@ -25,7 +29,7 @@ export async function createMember(
   _prev: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  const { gym } = await requireRole("owner");
+  const { gym } = await requireRole("owner", "reception");
   const parsed = readMember(formData);
   if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error) };
 
@@ -60,7 +64,7 @@ export async function updateMember(
   _prev: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  const { gym } = await requireRole("owner");
+  const { gym } = await requireRole("owner", "reception");
   const parsed = readMember(formData);
   if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error) };
 
@@ -93,7 +97,7 @@ export async function registerPayment(
   _prev: FormState,
   formData: FormData,
 ): Promise<FormState> {
-  await requireRole("owner");
+  await requireRole("owner", "reception");
   const parsed = paymentSchema.safeParse({
     memberId: formData.get("memberId"),
     planId: formData.get("planId"),
@@ -204,4 +208,44 @@ export async function createMemberAccess(
   }
   revalidatePath(`/panel/socios/${memberId}`);
   return { ok: "Acceso creado", password, email: member.email };
+}
+
+export async function addAccountEntry(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const { gym } = await requireRole("owner", "reception");
+  const parsed = accountEntrySchema.safeParse({
+    memberId: formData.get("memberId"),
+    kind: formData.get("kind"),
+    amount: formData.get("amount"),
+    concept: formData.get("concept"),
+    method: formData.get("method") ?? "",
+    entryDate: formData.get("entryDate"),
+  });
+  if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error) };
+  const supabase = await createClient();
+  const { error } = await supabase.from("account_entries").insert({
+    gym_id: gym.id,
+    member_id: parsed.data.memberId,
+    kind: parsed.data.kind,
+    amount: parsed.data.amount,
+    concept: parsed.data.concept,
+    method: parsed.data.method,
+    entry_date: parsed.data.entryDate,
+  });
+  if (error) return { error: "No pudimos guardar el movimiento" };
+  revalidatePath(`/panel/socios/${parsed.data.memberId}`);
+  return { ok: "Movimiento guardado" };
+}
+
+export async function deleteAccountEntry(memberId: string, entryId: string) {
+  const { gym } = await requireRole("owner");
+  const supabase = await createClient();
+  await supabase
+    .from("account_entries")
+    .delete()
+    .eq("id", entryId)
+    .eq("gym_id", gym.id);
+  revalidatePath(`/panel/socios/${memberId}`);
 }

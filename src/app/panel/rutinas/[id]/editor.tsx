@@ -1,7 +1,7 @@
 "use client";
 
 import { Plus, Trash2 } from "lucide-react";
-import { useId, useMemo, useState, useTransition } from "react";
+import { useEffect, useId, useMemo, useState, useTransition } from "react";
 import { Alert, Button, Card, Input } from "@/components/ui";
 import type { FormState } from "@/lib/form";
 import { saveRoutine } from "../actions";
@@ -55,6 +55,13 @@ export function RoutineEditor({
   const [extraDays, setExtraDays] = useState<number[]>([]);
   const [state, setState] = useState<FormState>({});
   const [dirty, setDirty] = useState(false);
+
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
   const [pending, start] = useTransition();
   const byName = useMemo(
     () => new Map(exercises.map((e) => [norm(e.name), e])),

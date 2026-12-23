@@ -5,6 +5,7 @@ import { setViewAs } from "./actions";
 const OPTIONS: { role: GymRole; label: string }[] = [
   { role: "owner", label: "Dueño" },
   { role: "trainer", label: "Entrenador" },
+  { role: "reception", label: "Recepción" },
   { role: "member", label: "Socio" },
 ];
 

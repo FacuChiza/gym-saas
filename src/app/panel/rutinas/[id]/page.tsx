@@ -2,6 +2,7 @@ import { Archive, ArrowLeft, Copy, FileDown, Printer } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ConfirmButton } from "@/components/confirm-button";
 import { Button, buttonClass } from "@/components/ui";
 import { requireRole } from "@/lib/auth";
 import { getRoutine } from "@/lib/routines";
@@ -81,12 +82,15 @@ export default async function RoutinePage({
             </Button>
           </form>
           <form action={archiveRoutine.bind(null, id)}>
-            <Button
-              variant="ghost"
-              title="La saca de la lista y de los socios que la tenían"
-            >
-              <Archive aria-hidden className="size-4" /> Archivar
-            </Button>
+            <ConfirmButton
+              label="Archivar"
+              confirmLabel="Sí, archivar"
+              warning={
+                assignedHere.length > 0
+                  ? `La sacás de la lista y ${assignedHere.length === 1 ? "el socio que la tiene se queda" : `los ${assignedHere.length} socios que la tienen se quedan`} sin rutina.`
+                  : "La sacás de la lista de rutinas."
+              }
+            />
           </form>
         </div>
       </div>

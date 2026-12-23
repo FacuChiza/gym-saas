@@ -1,5 +1,7 @@
-import { Dumbbell } from "lucide-react";
+import { Dumbbell, Plus } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
+import { buttonClass } from "@/components/ui";
 import { getSession } from "@/lib/auth";
 import { MemberPage } from "../_member/member-page";
 import { ExerciseLibrary, MUSCLE_GROUPS } from "./library";
@@ -25,11 +27,16 @@ export default async function EjerciciosPage({
   }
   return (
     <div className="grid gap-5">
-      <div>
-        <h1 className="text-2xl font-semibold">Ejercicios</h1>
-        <p className="text-sm text-muted">
-          Biblioteca con fotos del movimiento. Se usa para armar rutinas.
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold">Ejercicios</h1>
+          <p className="text-sm text-muted">
+            Biblioteca con fotos del movimiento. Se usa para armar rutinas.
+          </p>
+        </div>
+        <Link href="/panel/ejercicios/nuevo" className={buttonClass("primary")}>
+          <Plus aria-hidden className="size-4" /> Ejercicio propio
+        </Link>
       </div>
       {library}
     </div>

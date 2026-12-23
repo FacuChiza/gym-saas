@@ -1,24 +1,35 @@
 import { requireRole } from "@/lib/auth";
 import { buildWorkbook, xlsxResponse } from "@/lib/excel";
+import { fetchAll } from "@/lib/fetch-all";
 import { asStatus, STATUS_LABEL } from "@/lib/members";
 import { createClient } from "@/lib/supabase/server";
 
 export async function GET() {
   const { gym } = await requireRole("owner");
   const supabase = await createClient();
-  const [{ data: members }, { data: statuses }] = await Promise.all([
-    supabase
-      .from("members")
-      .select("id, full_name, dni, phone, email, joined_at, notes, plans(name)")
-      .eq("gym_id", gym.id)
-      .is("archived_at", null)
-      .order("full_name"),
-    supabase
-      .from("member_status")
-      .select("member_id, status, paid_until")
-      .eq("gym_id", gym.id),
+  const [members, statuses] = await Promise.all([
+    fetchAll((a, b) =>
+      supabase
+        .from("members")
+        .select(
+          "id, full_name, dni, phone, email, joined_at, notes, plans(name)",
+        )
+        .eq("gym_id", gym.id)
+        .is("archived_at", null)
+        .order("full_name")
+        .order("id")
+        .range(a, b),
+    ),
+    fetchAll((a, b) =>
+      supabase
+        .from("member_status")
+        .select("member_id, status, paid_until")
+        .eq("gym_id", gym.id)
+        .order("member_id")
+        .range(a, b),
+    ),
   ]);
-  const byId = new Map((statuses ?? []).map((s) => [s.member_id, s]));
+  const byId = new Map(statuses.map((s) => [s.member_id, s]));
   const { wb, ws } = await buildWorkbook(
     "Socios",
     [
@@ -32,7 +43,7 @@ export async function GET() {
       { header: "Fecha de alta", key: "joined", width: 14 },
       { header: "Notas", key: "notes", width: 30 },
     ],
-    (members ?? []).map((m) => {
+    members.map((m) => {
       const s = byId.get(m.id);
       return {
         name: m.full_name,

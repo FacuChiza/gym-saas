@@ -1,6 +1,8 @@
 import { CreditCard, FileText } from "lucide-react";
 import Link from "next/link";
+import { AccountList, balanceText } from "@/components/account-list";
 import { StatusBadge } from "@/components/status-badge";
+import { loadAccount } from "@/lib/account";
 import type { Session } from "@/lib/auth";
 import { daysBetween, formatDate, formatMoney, todayAR } from "@/lib/format";
 import { asStatus, METHOD_LABEL } from "@/lib/members";
@@ -34,6 +36,7 @@ export async function MemberPayments({ session }: { session: Session }) {
       .eq("member_id", member.id)
       .order("paid_at", { ascending: false }),
   ]);
+  const account = await loadAccount(member.id);
   const st = asStatus(status?.status);
   const days = status?.paid_until
     ? daysBetween(todayAR(), status.paid_until)
@@ -63,7 +66,23 @@ export async function MemberPayments({ session }: { session: Session }) {
               : ""}
           </p>
         </section>
-        <h2 className="mt-2 font-semibold">Historial</h2>
+        {account.entries.length > 0 ? (
+          <section className="rounded-3xl bg-surface p-5 shadow-1">
+            <div className="flex items-baseline justify-between">
+              <h2 className="font-semibold">Estado de cuenta</h2>
+              <p
+                className={`text-sm font-semibold ${account.balance > 0 ? "text-danger" : "text-success"}`}
+              >
+                {balanceText(account.balance)}
+              </p>
+            </div>
+            <p className="mb-2 text-xs text-muted">
+              Cargos extra, descuentos y pagos a cuenta.
+            </p>
+            <AccountList entries={account.entries} />
+          </section>
+        ) : null}
+        <h2 className="mt-2 font-semibold">Cuotas pagadas</h2>
         <ul className="grid gap-2">
           {(payments ?? []).map((p) => (
             <li key={p.id}>

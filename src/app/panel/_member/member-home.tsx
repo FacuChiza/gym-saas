@@ -1,11 +1,23 @@
+import { UserRound } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import type { Session } from "@/lib/auth";
 import { darken, readableOn } from "@/lib/brand";
+import { createClient } from "@/lib/supabase/server";
 import { memberTiles } from "./tiles";
 
-export function MemberHome({ session }: { session: Session }) {
-  const tiles = memberTiles(session.gym.whatsappPhone, session.gym.name);
+export async function MemberHome({ session }: { session: Session }) {
+  const supabase = await createClient();
+  const { count } = await supabase
+    .from("gym_classes")
+    .select("id", { count: "exact", head: true })
+    .eq("gym_id", session.gym.id)
+    .eq("active", true);
+  const tiles = memberTiles(
+    session.gym.whatsappPhone,
+    session.gym.name,
+    (count ?? 0) > 0,
+  );
   const odd = tiles.length % 2 === 1;
 
   const first = session.fullName.split(" ")[0];
@@ -27,12 +39,19 @@ export function MemberHome({ session }: { session: Session }) {
             {gym.name.charAt(0)}
           </div>
         )}
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <p className="truncate text-xl font-bold">
             {first ? `Hola, ${first}` : "Hola"}
           </p>
           <p className="truncate text-sm text-muted">{gym.name}</p>
         </div>
+        <Link
+          href="/panel/cuenta"
+          aria-label="Mi cuenta"
+          className="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface shadow-1 active:scale-95"
+        >
+          <UserRound aria-hidden className="size-5" />
+        </Link>
       </header>
       <nav
         aria-label="Menú del socio"

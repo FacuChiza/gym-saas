@@ -26,7 +26,7 @@ const REPEAT_WINDOW_MS = 60 * 60 * 1000;
 
 /** Registra el ingreso de un socio del gimnasio activo. Si ya entró en la última hora, no duplica. */
 export async function checkInMember(memberId: string): Promise<CheckInResult> {
-  const session = await requireRole("owner", "trainer");
+  const session = await requireRole("owner", "trainer", "reception");
   const supabase = await createClient();
   const [{ data: member }, { data: st }, { data: last }] = await Promise.all([
     supabase
@@ -78,7 +78,7 @@ export async function checkInMember(memberId: string): Promise<CheckInResult> {
 
 /** Acepta lo que lea el escáner (link o código del carnet), un DNI o parte del nombre. */
 export async function checkIn(raw: string): Promise<CheckInResult> {
-  const session = await requireRole("owner", "trainer");
+  const session = await requireRole("owner", "trainer", "reception");
   const input = raw.trim();
   if (!input)
     return {

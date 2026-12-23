@@ -9,7 +9,7 @@ import { MemberForm } from "../member-form";
 export const metadata: Metadata = { title: "Nuevo socio" };
 
 export default async function NewMemberPage() {
-  const { gym } = await requireRole("owner");
+  const { gym } = await requireRole("owner", "reception");
   const supabase = await createClient();
   const { data: plans } = await supabase
     .from("plans")

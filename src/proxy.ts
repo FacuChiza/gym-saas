@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 
-const PROTECTED = ["/panel", "/onboarding", "/nueva-clave"];
+const PROTECTED = ["/panel", "/onboarding", "/nueva-clave", "/admin"];
 
 export async function proxy(request: NextRequest) {
   // Si Supabase no tiene la URL de retorno en su lista, manda el código a la raíz. Lo reencaminamos.

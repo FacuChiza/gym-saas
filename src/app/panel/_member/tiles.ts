@@ -1,11 +1,11 @@
 import type { LucideIcon } from "lucide-react";
 import {
+  CalendarDays,
   CreditCard,
   Dumbbell,
   IdCard,
   ListChecks,
   MessageCircle,
-  UserRound,
 } from "lucide-react";
 
 export type Tile = {
@@ -18,9 +18,11 @@ export type Tile = {
   external?: boolean;
 };
 
+/** Hasta 6 cuadrados: "Mi cuenta" vive en el avatar de arriba para dejar lugar. */
 export function memberTiles(
   whatsappPhone: string | null,
   gymName: string,
+  hasClasses: boolean,
 ): Tile[] {
   const tiles: Tile[] = [
     {
@@ -51,14 +53,16 @@ export function memberTiles(
       icon: Dumbbell,
       shade: 24,
     },
-    {
-      href: "/panel/cuenta",
-      label: "Mi cuenta",
-      hint: "Tus datos",
-      icon: UserRound,
-      shade: 32,
-    },
   ];
+  if (hasClasses) {
+    tiles.push({
+      href: "/panel/clases",
+      label: "Clases",
+      hint: "Reservá tu lugar",
+      icon: CalendarDays,
+      shade: 32,
+    });
+  }
   if (whatsappPhone) {
     const text = encodeURIComponent(`Hola ${gymName}! `);
     tiles.push({

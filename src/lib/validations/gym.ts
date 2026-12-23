@@ -43,7 +43,7 @@ export const staffSchema = z.object({
   fullName: z.string().trim().min(2, "Ingresá el nombre"),
   email: z.email("Email inválido"),
   password: z.string().min(8, "Mínimo 8 caracteres"),
-  role: z.enum(["trainer", "owner"]),
+  role: z.enum(["trainer", "reception", "owner"]),
 });
 
 export function slugify(text: string): string {

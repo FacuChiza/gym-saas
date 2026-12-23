@@ -51,6 +51,9 @@ export function StaffForm() {
           className="h-10 rounded-ui border border-border bg-surface px-3 text-sm"
         >
           <option value="trainer">Entrenador</option>
+          <option value="reception">
+            Recepción (ingresos, altas y cobros)
+          </option>
           <option value="owner">Dueño (acceso total)</option>
         </select>
       </Field>
